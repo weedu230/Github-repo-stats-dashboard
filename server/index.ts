@@ -2,9 +2,25 @@ import express, { type Request, Response, NextFunction } from "express";
 import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
+import session from "express-session";
+import { storage } from "./storage";
 
 const app = express();
 const httpServer = createServer(app);
+
+app.set("trust proxy", 1);
+app.use(
+  session({
+    store: storage.sessionStore,
+    secret: process.env.SESSION_SECRET || "default_secret",
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+      secure: app.get("env") === "production",
+      maxAge: 1000 * 60 * 60 * 24 * 7, // 1 week
+    },
+  })
+);
 
 declare module "http" {
   interface IncomingMessage {
